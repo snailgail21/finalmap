@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html>
+    <head>
+        <title>Former and Current Weltand and Prairie Habitats in Chicago</title>
+
+        <link rel="stylesheet" href="https://unpkg.com/leaflet@1.3.4/dist/leaflet.css"
+        integrity="sha512-puBpdR0798OZvTTbP4A8Ix/l+A4dHDD0DGqYW6RQ+9jxkRFclaxxQb/SJAWZfWAkuyeQUytO7+7N4QKrDh+drA=="
+        crossorigin=""/>
+
+        <script src="https://unpkg.com/leaflet@1.3.4/dist/leaflet.js"
+        integrity="sha512-nMMmRyTVoLYqjP9hrbed9S+FzjZHW5gY1TWCHA5ckwXZBadntCNs8kEqAWdrb9O7rxbCaA4lKTIWjDXZxflOcA=="
+        crossorigin=""></script>
+
+        <script src="https://lab.digital-democracy.org/leaflet-side-by-side/leaflet-side-by-side.js"></script>
+
+        <script type="text/javascript" src="formerwetland.js"></script>
+        <script type="text/javascript" src="currentwetland.js"></script>
+		<script type="text/javascript" src="chicago.js"></script>
+
+        <style type="text/css">
+          html, body { margin: 0; padding: 0; height: 100%; }
+          #map { min-height: 100%; }
+
+          /* Optional: adjust the values below to change the appearance of the legend */
+          .legend {
+              padding: 6px 8px;
+              line-height: 18px;
+              background: rgba(255,255,255,0.9);
+              box-shadow: 0 0 15px rgba(0,0,0,0.2);
+              border-radius: 5px;
+          }
+/*START OF CLAUDE code*/
+
+			.legend .row { display: flex; align-items: center; margin-top: 4px; }
+
+/*END OF CLAUDE CODE*/
+
+           /* Optional: adjust the values below to change the appearance of the legend color boxes */
+           .legend i {
+              width: 18px;
+              height: 18px;
+              float: left;
+              margin-right: 8px;
+              opacity: 0.7;
+          }
+        </style>
+
+    </head>
+
+    <body>
+        <div id="map"></div>
+
+        <script type="text/javascript">
+
+           var map = L.map('map', {
+               center: [41.846503,-87.6712829],
+               zoom: 10
+            });
+
+            var canvas = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+				attribution: 'Tiles &copy; Esri &mdash; Source: Esri, i-cubed, USDA, USGS, AEX, GeoEye, Getmapping, Aerogrid, IGN, IGP, UPR-EGP, and the GIS User Community',
+               maxZoom: 15,
+               minZoom: 5,
+             }).addTo(map);
+	
+//START OF Claude code//
+	
+map.createPane('chicagoPane');
+map.getPane('chicagoPane').style.zIndex = 350;   // wetland panes sit at the default 400
+
+var chicagoLayer = L.geoJson(chicago, {
+    pane: 'chicagoPane',
+    interactive: false,        // clicks pass through to the wetland popups
+    style: {
+        color: '#05f8fc',        // city outline
+        weight: 2, //made some edits to color, weight, and opacity
+        fillColor: '#000000',
+        fillOpacity: 0.10
+    }
+}).addTo(map);
+
+		// ONE place that defines every land cover class: its code, label, and color.
+        // The map colors and the legend both read from this, so they always match.
+        // (These codes are NLCD land cover classes.)
+        var currentCover = {
+            95: { name: 'Emergent Herbaceous Wetlands', color: '#018571' }, //i changed colors to be colorblind friendly
+            90: { name: 'Woody Wetlands',               color: '#56b4e9' }, //used okabe-ito color palette for last two classes
+            71: { name: 'Grassland / Herbaceous',       color: '#f0e442' } //used color brewer color-blind color for emergent herbaceous wetland to further contrast between woody wetland
+        };
+
+		var formerCover = {
+			sw: { name: 'Swamp', color: '#c7eae5' }, // i changed colors to be colorblind friendly
+			pr: { name: 'Prairie', color: '#d8b365' }, //used color brewer for hex codes
+			wp: { name: 'Wet Prairie', color: '#8c510a' },
+			bt: { name: 'Bottomland', color: '#f6e8c3' },
+			sl: { name: 'Slough', color: '#01665e' },
+			ma: { name: 'Marsh', color: '#5ab4ac' },
+			ss: { name: 'Other Wetland', color: '#f5f5f5' }
+		};
+
+		var UNKNOWN_COLOR = '#95a5a6';
+
+		function currentColor(code) { return currentCover[code] ? currentCover[code].color : UNKNOWN_COLOR; }
+        function currentName(code)  { return currentCover[code] ? currentCover[code].name : 'Unknown (' + code + ')'; }
+        function formerColor(code)  { return formerCover[code] ? formerCover[code].color : UNKNOWN_COLOR; }
+        function formerName(code)   { return formerCover[code] ? formerCover[code].name : 'Unknown (' + code + ')'; }
+
+		function currentStyle(feature) {
+            return {
+                fillColor: currentColor(feature.properties.DN),
+                weight: 1, //i changed weight, opacity, and color
+                opacity: 0.85,
+                color: '#e37e02',
+                fillOpacity: 0.9
+            };
+        }
+
+        function formerStyle(feature) {
+            return {
+                fillColor: formerColor(feature.properties.LAND_CODE),
+                weight: 1, //i changed weight, opacity, and color
+                opacity: 0.85,
+                color: '#254ccc',
+                fillOpacity: 0.9
+            };
+        }
+
+		function currentPopup(layer) {
+            var p = layer.feature.properties;
+            var place = p.NAMELSAD10 || p.NAME10 || '';
+            return (place ? place + '<br>' : '') +
+                   '<span style="color:black">' + currentName(p.DN) + '</span>'; //i changed color to black for both former and Current
+        }
+
+        function formerPopup(layer) {
+            var p = layer.feature.properties;
+            return '<span style="color:black">' + formerName(p.LAND_CODE) + '</span>';
+        }
+
+
+//END OF CLAUDE CODE//
+
+            // Because sideBySide calls getContainer() which is not supported by GeoJson layer. We use getPane() as a substitute of getContainer()
+            // and add it to the class prototype.
+            L.GeoJSON.prototype.getContainer = function(){
+                return this.getPane();
+            };
+
+            map.createPane('formerwetland');
+            map.createPane('currentwetland');
+
+            var former = L.geoJson(formerwetland, {
+                style: formerStyle,
+                pane: 'formerwetland'
+            }).bindPopup(formerPopup).addTo(map);
+
+            var current = L.geoJson(currentwetland, {
+                style: currentStyle,
+                pane: 'currentwetland'
+            }).bindPopup(currentPopup).addTo(map);
+
+//START OF CLAUDE code//
+
+// Builds a legend control from a title and a class lookup table
+        function makeLegend(position, title, classes, showCode) {
+            var legend = L.control({ position: position });
+            legend.onAdd = function () {
+                var div = L.DomUtil.create('div', 'legend');
+                div.innerHTML = '<b>' + title + '</b>';
+                Object.keys(classes).forEach(function (code) {
+                    div.innerHTML +=
+                        '<div class="row">' +
+                        '<i style="background:' + classes[code].color + '"></i>' +
+                        (showCode ? code + ' &ndash; ' : '') + classes[code].name +
+                        '</div>';
+                });
+                return div;
+			};
+			return legend;
+		}
+
+//END OF CLAUDE CODE//
+
+            makeLegend('bottomright', 'Current Land Cover Types', currentCover, true).addTo(map);
+			makeLegend('bottomleft', '1800\'s Land Cover Types', formerCover, false).addTo(map);
+
+            L.control.sideBySide(former, current).addTo(map);
+
+        </script>
+   </body>
+</html>
